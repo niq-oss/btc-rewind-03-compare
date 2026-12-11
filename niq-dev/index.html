@@ -1816,13 +1816,13 @@ function drawLaneDay() {
 function drawLanePrices() {
   const every = Math.round(CONFIG.priceTagEvery); if (!every || G.phase === 'title') return;
   const kR = Math.max(0, Math.floor(kAtX(VW + 60))), kL = Math.min(N - 1, Math.ceil(kAtX(-60)));
-  ctx.save(); ctx.font = `800 ${MOBILE ? 17 : 20}px ${PIX}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.save(); ctx.font = `${MOBILE ? 32 : 40}px ${PIX}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';   // 价格牌字号翻倍
   for (let k = Math.ceil(kR / every) * every; k <= kL; k += every) {
-    const x = xOf(k), y = yOf(lane(k).up), t = fmtPrice(W[k].c), w = ctx.measureText(t).width + 20;
+    const x = xOf(k), y = yOf(lane(k).up), t = fmtPrice(W[k].c), w = ctx.measureText(t).width + 28;
     const a = clamp(Math.min(x - 20, VW - 20 - x) / 60, 0, 1); if (a <= 0) continue;   // 从屏幕边缘淡入，不会被切半个
     ctx.globalAlpha = a;
-    const h = MOBILE ? 26 : 30, top = y - 10 - h;
-    if (top < 4 || (CONFIG.uiCenterHud && top < (G.hudBottom || 130) && Math.abs(x - VW / 2) < (MOBILE ? 150 : 190))) continue;   // 出了屏幕顶，或会压到上方正中的年月，就不标这一个
+    const h = MOBILE ? 44 : 54, top = y - 10 - h;
+    if (top < 4 || (CONFIG.uiCenterHud && top < (G.hudBottom || 130) && Math.abs(x - VW / 2) < (MOBILE ? 200 : 300))) continue;   // 出了屏幕顶，或会压到上方正中的年月，就不标这一个
     ctx.fillStyle = 'rgba(18,20,34,0.85)'; ctx.fillRect(x - 1, y - 10, 2, 10);   // 立在上轨上的小杆
     roundRect(x - w / 2, y - 10 - h, w, h, h / 2, 'rgba(18,20,34,0.85)', 'rgba(255,255,255,0.45)');
     ctx.fillStyle = '#ffd27a'; ctx.fillText(t, x, y - 10 - h / 2 + 1);
@@ -3074,15 +3074,15 @@ function drawHUD() {
     const d = new Date(Math.max(ms, GENESIS)), ym = `${d.getUTCFullYear()}.${p2(d.getUTCMonth() + 1)}`, cx = Math.round(VW / 2);
     const ci = G.phase === 'play' && G.chapter != null ? G.chapter : chapterIndex(G.s), name = CHAPTERS[ci] ? CHAPTERS[ci].name.replace(/^.*·\s*/, '') : '', bear = BEARS.some(([a0, z]) => ms >= a0 && ms <= z);
     ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    const fs = MOBILE ? 36 : 48; ctx.font = `${fs}px ${PIX}`; let y = (MOBILE ? 12 : 14) + fs; pxText(ym, cx, y, '#fffaf0', 'rgba(16,18,32,0.94)', 3);
-    const lf = 16, bh = lf + 10, by = y + 10; ctx.font = `${lf}px ${PIX}`;
-    const nw = Math.round(ctx.measureText(name).width) + 20, tw = bear ? Math.round(ctx.measureText('熊市').width) + 16 : 0, gap = bear ? 6 : 0, x0 = Math.round(cx - (nw + gap + tw) / 2);
+    const fs = MOBILE ? 48 : 72; ctx.font = `${fs}px ${PIX}`; let y = (MOBILE ? 12 : 14) + fs; pxText(ym, cx, y, '#fffaf0', 'rgba(16,18,32,0.94)', 3);
+    const lf = MOBILE ? 24 : 32, bh = lf + 14, by = y + 12; ctx.font = `${lf}px ${PIX}`;
+    const nw = Math.round(ctx.measureText(name).width) + 28, tw = bear ? Math.round(ctx.measureText('熊市').width) + 24 : 0, gap = bear ? 8 : 0, x0 = Math.round(cx - (nw + gap + tw) / 2);
     const era = (ERA_STYLES[ci] || {}).deep || '#22304a';
     roundRect(x0, by + 3, nw, bh, 4, 'rgba(10,10,22,0.6)', null); roundRect(x0, by, nw, bh, 4, era, '#fffaf0');
     ctx.fillStyle = '#fffaf0'; ctx.fillText(name, x0 + nw / 2, by + bh / 2 + lf * 0.38);
     if (bear) { const bx = x0 + nw + gap; roundRect(bx, by + 3, tw, bh, 4, 'rgba(10,10,22,0.6)', null); roundRect(bx, by, tw, bh, 4, '#c8323f', '#fffaf0'); ctx.fillStyle = '#fffaf0'; ctx.fillText('熊市', bx + tw / 2, by + bh / 2 + lf * 0.38); }
     y = by + bh + 6;
-    if (CONFIG.uiScore) { const sf = MOBILE ? 18 : 24; ctx.font = `${sf}px ${PIX}`; y += sf; pxText(`SCORE: ${G.score}`, cx, y, '#ffd27a', 'rgba(16,18,32,0.94)', 2); }
+    if (CONFIG.uiScore) { const sf = MOBILE ? 32 : 48; ctx.font = `${sf}px ${PIX}`; y += sf; pxText(`SCORE: ${G.score}`, cx, y, '#ffd27a', 'rgba(16,18,32,0.94)', 2); }
     G.hudBottom = y + 8;
     ctx.restore();
   } else {
