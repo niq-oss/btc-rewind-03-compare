@@ -616,6 +616,7 @@ const CONFIG = {
   uiCenterHud: true,          // 年月 + 分数放在画面上方正中（关掉 = 原来左上角的日期价格卡）
   uiCrosshair: false,         // 角色那一排的横向虚线
   uiShake: false,             // 撞到时屏幕震动
+  pxCandles: false,           // K 线是否也走像素层
   pxCut: 96,                  // 像素层硬边的门槛：透明度低于它（0–255）就不画，高于就画满
   pxSize: 2,                  // 画面元素（K 线、旗子灯球、道具、角色、特效…）的像素颗粒，单位 CSS 像素；0 = 不像素化
   fxParallax: 0.5,            // 年代粒子（01 代码雨等）跟着背景后退的速度，1 = 和 K 线一样快，0 = 钉在屏幕上
@@ -1490,7 +1491,7 @@ function renderWorld() {
   const nl = LIGHT ? clamp((nightLaneW() - 0.2) / 0.6, 0, 1) : 1;   // night eras (03 rain, 06 snow) keep the lit course in both themes; the two course styles cross-fade instead of popping
   const both = (a, day, night) => { if (a < 0.99) { ctx.save(); ctx.globalAlpha = 1 - a; day(); ctx.restore(); } if (a > 0.01) { ctx.save(); ctx.globalAlpha = a; night(); ctx.restore(); } };
   both(nl, drawLaneDay, drawLane); if (LANE_ON()) drawLaneDiff();
-  tuneLayer('k', () => { if (!(CONFIG.pxSize > 0) || PCTX) { drawCandles(); return; }
+  tuneLayer('k', () => { if (!CONFIG.pxCandles || !(CONFIG.pxSize > 0) || PCTX) { drawCandles(); return; }   // K 线默认不像素化（像素化后太碎）
     CANDLE_SOLID = true; CANDLE_SEL = 'future'; pixelPass(drawCandles, kBoost(0.32)); CANDLE_SEL = 'past'; pixelPass(drawCandles); CANDLE_SEL = null; CANDLE_SOLID = false; });
   drawGridLabels();
   pixelPass(() => { drawLanePrices(); drawOrigin(); drawGates(); drawItems(); drawSpikes(); drawClouds(); drawTrader(); drawTapCue(); drawParts(); });   // 这些按像素颗粒画，硬边
