@@ -584,23 +584,23 @@ const CONFIG = {
   shareUrl: 'https://claude.ai/artifact/9AcbNk4cZYNx7H4joFwDzz',   // 分享文案里的游戏链接，部署到自己域名后改这里
   weeksPerSec: 8.2,           // 价格段速度（周/秒）：全程约 2 分钟
   originWeeksPerSec: 10,      // 序章（还没有价格）飞得更快
-  flap: 420, gravity: 1500, vyDown: 660, flapCooldown: 0.17,     // flappy-style; stronger puffs so you can keep up with the faster, steeper chart
+  flap: 530, gravity: 2300, vyDown: 660, flapCooldown: 0.17,     // flappy-style; stronger puffs so you can keep up with the faster, steeper chart
   zoom: 0.5,                  // decades of price on the chart height from 2016 on (smaller = taller K-lines)
-  laneFollow: 0.85,
+  laneFollow: 1,
   moveRoom: 1.7,              // extra corridor half-width per (decade/week) of price speed
-  climbSafe: 200, diveSafe: 450,   // px/s (at 1x physics) the corridor edges may move: a held-tap climb is ~290, a dive ~660            // 0 = classic lagging Bollinger mid, 1 = corridor centred on the (lightly smoothed) price itself, so crashes and rallies are flown, not watched
+  climbSafe: 630, diveSafe: 760,   // px/s (at 1x physics) the corridor edges may move: a held-tap climb is ~290, a dive ~660            // 0 = classic lagging Bollinger mid, 1 = corridor centred on the (lightly smoothed) price itself, so crashes and rallies are flown, not watched
   room: 0.96,                 // v14 难度再调高：拟人 bot 胜率 40%→30%（电脑）。难度旋钮：航道和风暴安全通道的宽度倍数（越小越难）
   roomPhone: 0.97,            // 手机同一手感下更难（0.96 只有 23%），单独放宽一点：36%→30%，和电脑持平
   zoomEarly: 0.85,            // the wild 2010–2013 years get more room; eased between 2014 and mid-2016
   band: 1,                    // 调试：只放大/缩小布林带航道（不动风暴安全通道），1 = 原样
   laneBlend: 'multiply',      // 航道（边线＋内部）的混合模式：difference / exclusion / overlay / soft-light / screen / multiply；normal = 原来的画法
-  laneFill: 0.5,              // 航道内部填充的不透明度
-  laneColor: '#7d8294',       // 航道内部填充的颜色（正片叠底下越深越暗；difference 下白色 = 取反）
-  ropeW: 2.4,                 // 航道边线粗细
+  laneFill: 0.71,             // 航道内部填充的不透明度
+  laneColor: '#000000',       // 航道内部填充的颜色（正片叠底下越深越暗；difference 下白色 = 取反）
+  ropeW: 3.9,                 // 航道边线粗细
   ropeA: 1,                   // 航道边线不透明度
   ropeGlow: true,             // 边线用淡淡的发光（滤色 screen + 模糊光晕），和内部的正片叠底一暗一亮；关掉 = 边线跟内部同一个混合模式
   ropeGlowColor: '#fff1cf',   // 边线发光的颜色
-  candleBlend: 'normal',      // K 线图层的混合方式：normal 原样 / multiply 正片叠底 / glow 发光（叠一层模糊的 lighter 光晕）
+  candleBlend: 'glow',        // K 线图层的混合方式：normal 原样 / multiply 正片叠底 / glow 发光（叠一层模糊的 lighter 光晕）
   candleGlow: 1,              // 发光模式的光晕强度
   speedStreaks: false,        // 大涨大跌时屏幕上下的白色速度线：方向跟着角色升降实时变，看着像乱飞的雨，先关掉（雨天年代的正常斜雨不受影响）
   // 视觉简化（?tune 面板「界面」里可以逐项勾回来）：玩家只盯角色周围，其他地方尽量不动、不跳
@@ -1453,7 +1453,7 @@ function pixelPass(draw, alpha = 1) {
 // 背景（天空、场景、各年代美术）和 K 线各画进一张离屏画布，再按面板里的不透明度/亮度/对比度/饱和度合成回来。
 // 参数全是 1 时直接画，和原来完全一样；像素模式不走这里。
 const kBoost = (a) => Math.min(1, a * Math.max(1, TUNE.kA));   // K 线自带的透明度（已飞过 0.32、背景 UI 化后影线 0.4、实体 0.32）按 ?tune 的倍数加深，最多到不透明
-const TUNE = { bgA: 1, bgB: 1, bgC: 1, bgS: 1, kA: 1, kB: 1, kC: 1, kS: 1 };
+const TUNE = { bgA: 1, bgB: 0.74, bgC: 1.16, bgS: 0.77, kA: 0.5, kB: 2, kC: 1, kS: 0.97 };   // 2026-12-11 Niq 本地调好的值作为默认
 let TUNE_CV = null, GLOW_CV = null, TUNE_FROZEN = false;   // ?tune 的「冻结画面」：游戏不往前走，但每帧照样重画，拖滑杆能直接在定格的画面上看效果
 function tuneLayer(key, draw) {
   const a = Math.min(1, TUNE[key + 'A']), b = TUNE[key + 'B'], c = TUNE[key + 'C'], s = TUNE[key + 'S'];   // K 线不透明度超过 1 的部分在 drawCandles 里加深自带透明度
@@ -1821,11 +1821,13 @@ function drawLanePrices() {
     const x = xOf(k), y = yOf(lane(k).up), t = fmtPrice(W[k].c), w = ctx.measureText(t).width + 28;
     const a = clamp(Math.min(x - 20, VW - 20 - x) / 60, 0, 1); if (a <= 0) continue;   // 从屏幕边缘淡入，不会被切半个
     ctx.globalAlpha = a;
-    const h = MOBILE ? 44 : 54, top = y - 10 - h;
+    const h = MOBILE ? 44 : 54;
+    let edge = y; for (let xx = x - w / 2 - 6; xx <= x + w / 2 + 6; xx += 6) edge = Math.min(edge, yOf(lane(kAtX(xx)).up));   // 牌子整个宽度下面的航道上沿取最高处，牌子放在它上面，不压进航道
+    const top = edge - 12 - h;
     if (top < 4 || (CONFIG.uiCenterHud && top < (G.hudBottom || 130) && Math.abs(x - VW / 2) < (MOBILE ? 200 : 300))) continue;   // 出了屏幕顶，或会压到上方正中的年月，就不标这一个
-    ctx.fillStyle = 'rgba(18,20,34,0.85)'; ctx.fillRect(x - 1, y - 10, 2, 10);   // 立在上轨上的小杆
-    roundRect(x - w / 2, y - 10 - h, w, h, h / 2, 'rgba(18,20,34,0.85)', 'rgba(255,255,255,0.45)');
-    ctx.fillStyle = '#ffd27a'; ctx.fillText(t, x, y - 10 - h / 2 + 1);
+    ctx.fillStyle = 'rgba(18,20,34,0.85)'; ctx.fillRect(x - 1, top + h, 2, y - top - h);   // 竖杆从牌子底一直连到正下方的上轨
+    roundRect(x - w / 2, top, w, h, h / 2, 'rgba(18,20,34,0.85)', 'rgba(255,255,255,0.45)');
+    ctx.fillStyle = '#ffd27a'; ctx.fillText(t, x, top + h / 2 + 1);
   }
   ctx.restore();
 }
